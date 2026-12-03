@@ -1,0 +1,103 @@
+import { useEffect, useReducer } from "react";
+import { loadOpponent } from "./api";
+import { GameContext, useGame } from "./gameContext";
+import { gameReducer, getMatchWinner, MAX_NAME_LENGTH } from "./rules";
+import { saveState } from "./storage";
+import { ThemeProvider, useTheme } from "./theme";
+import type { GameState } from "./types";
+import { useResource } from "./useResource";
+import MatchInfo from "./components/MatchInfo";
+import Controls from "./components/Controls";
+import History from "./components/History";
+import OpponentPicker from "./components/OpponentPicker";
+
+function Header() {
+  const { theme, toggle } = useTheme();
+  return (
+    <header className="game__header">
+      <h1>Камень, ножницы, бумага</h1>
+      <p className="subtitle">
+        Матч до 3 побед • прогресс сохраняется автоматически
+      </p>
+      <button type="button" className="theme-toggle" onClick={toggle}>
+        {theme === "light" ? "Тёмная тема" : "Светлая тема"}
+      </button>
+    </header>
+  );
+}
+
+function PlayerName() {
+  const { state, dispatch } = useGame();
+  return (
+    <section className="player-bar" aria-label="Настройки игрока">
+      <label className="player-bar__label" htmlFor="player-name-input">
+        Имя игрока
+      </label>
+      <input
+        id="player-name-input"
+        className="player-bar__input"
+        value={state.playerName}
+        maxLength={MAX_NAME_LENGTH}
+        placeholder="Введите имя"
+        onChange={(event) =>
+          dispatch({ type: "rename", name: event.currentTarget.value })
+        }
+      />
+    </section>
+  );
+}
+
+function Match() {
+  const { state, dispatch } = useGame();
+  const {
+    result,
+    data: opponent = null,
+    reload,
+  } = useResource(state.opponentId, loadOpponent);
+  const winner = getMatchWinner(state);
+  return (
+    <>
+      <MatchInfo state={state} winner={winner} opponent={opponent} />
+      {state.opponentId !== undefined && (
+        <div className="opponent-status" aria-live="polite">
+          {result.status === "loading" && "Загружаем карточку соперника…"}
+          {result.status === "error" && (
+            <>
+              <p>Не удалось загрузить карточку. {result.message}</p>
+              <button type="button" onClick={reload}>
+                Повторить загрузку карточки
+              </button>
+            </>
+          )}
+          {result.status === "ready" &&
+            !opponent &&
+            "Соперник больше недоступен. Можно продолжить матч с компьютером."}
+        </div>
+      )}
+      <Controls winner={winner} dispatch={dispatch} />
+      <History
+        entries={state.history}
+        dispatch={dispatch}
+        opponentName={opponent?.name}
+      />
+    </>
+  );
+}
+
+export default function App({ initialState }: { initialState: GameState }) {
+  const [state, dispatch] = useReducer(gameReducer, initialState);
+  useEffect(() => {
+    if (state !== initialState) saveState(state);
+  }, [state, initialState]);
+
+  return (
+    <ThemeProvider>
+      <GameContext.Provider value={{ state, dispatch }}>
+        <Header />
+        <PlayerName />
+        <OpponentPicker />
+        <Match />
+      </GameContext.Provider>
+    </ThemeProvider>
+  );
+}
