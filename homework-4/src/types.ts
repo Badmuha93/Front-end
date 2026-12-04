@@ -1,6 +1,7 @@
 export type Choice = "rock" | "scissors" | "paper";
 export type Outcome = "win" | "loss" | "draw";
 export type Winner = "player" | "computer" | null;
+export type PokemonType = "fire" | "water";
 
 export interface Round {
   id: string;
@@ -13,6 +14,7 @@ export interface Round {
 export interface GameState {
   playerName: string;
   opponentId?: number;
+  opponentType?: PokemonType;
   playerScore: number;
   computerScore: number;
   round: number;
@@ -23,6 +25,6 @@ export interface GameState {
 export type GameAction =
   | { type: "play"; playerChoice: Choice; computerChoice: Choice; id: string }
   | { type: "rename"; name: string }
-  | { type: "opponent"; id: number }
+  | { type: "opponent"; id: number; catalogType?: PokemonType }
   | { type: "remove"; id: string }
   | { type: "reset" };

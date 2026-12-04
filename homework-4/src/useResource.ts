@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 
 type Result<T> =
   | { status: "loading" }
@@ -10,24 +10,24 @@ export function useResource<K extends string | number, T>(
   load: (key: K, signal: AbortSignal) => Promise<T>,
 ) {
   const [attempt, reload] = useReducer((n: number) => n + 1, 0);
+  const resource = useMemo(() => ({ key, load }), [key, load]);
   const [last, setLast] = useState<{
-    key: K;
+    resource: typeof resource;
     attempt: number;
     result: Result<T>;
   }>();
 
   useEffect(() => {
-    if (key === undefined) return;
-    const requestKey = key;
+    if (resource.key === undefined) return;
     const controller = new AbortController();
 
     function finish(result: Result<T>) {
       if (!controller.signal.aborted) {
-        setLast({ key: requestKey, attempt, result });
+        setLast({ resource, attempt, result });
       }
     }
 
-    load(key, controller.signal).then(
+    resource.load(resource.key, controller.signal).then(
       (data) => finish({ status: "ready", data }),
       (error: unknown) =>
         finish({
@@ -41,7 +41,7 @@ export function useResource<K extends string | number, T>(
         }),
     );
     return () => controller.abort();
-  }, [key, attempt, load]);
+  }, [resource, attempt]);
 
   useEffect(() => {
     if (key === undefined) return;
@@ -49,7 +49,7 @@ export function useResource<K extends string | number, T>(
     return () => window.removeEventListener("focus", reload);
   }, [key]);
 
-  const current = last?.key === key ? last : undefined;
+  const current = last?.resource === resource ? last : undefined;
   const result: Result<T> =
     current?.attempt === attempt ? current.result : { status: "loading" };
   const data =

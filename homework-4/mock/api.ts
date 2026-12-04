@@ -54,6 +54,7 @@ export function mockApi(scenario = "normal"): Plugin {
             send(200, {
               id: item.id,
               name: item.name,
+              types: [{ slot: 1, type: { name: item.type } }],
               sprites: { front_default: `${origin}/mock/${item.id}.png` },
             });
             return;

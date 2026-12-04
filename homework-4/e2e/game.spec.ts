@@ -42,6 +42,14 @@ test("игрок выбирает соперника, восстанавлива
   );
   await expect(player).toContainText("1");
   await expect(rival).toContainText("Squirtle");
+  await expect(catalog.getByRole("button", { name: "Вода" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(catalog.getByRole("combobox")).toHaveValue("7");
+  await expect(
+    catalog.getByRole("option", { name: "Squirtle" }),
+  ).toBeAttached();
   await paper.click();
   await page.keyboard.press("p");
   await expect(player).toContainText("3");
@@ -57,6 +65,35 @@ test("игрок выбирает соперника, восстанавлива
   await expect(paper).toBeEnabled();
   await expect(player).toContainText("0");
   await expect(catalog.getByRole("combobox")).toBeEnabled();
+});
+
+test("повторно загружает портрет после временной ошибки изображения", async ({
+  page,
+}) => {
+  const rival = page.getByRole("group", { name: "Очки соперника" });
+  const portrait = rival.getByRole("img", { name: "Charmander" });
+  await page.route(
+    "**/mock/*.png",
+    (route) =>
+      route.fulfill({
+        status: 503,
+        headers: { "Cache-Control": "no-store" },
+        body: "",
+      }),
+    { times: 1 },
+  );
+  const failedImage = page.waitForResponse(
+    (response) =>
+      response.request().resourceType() === "image" &&
+      response.status() === 503,
+  );
+  await page.getByRole("combobox").selectOption({ label: "Charmander" });
+  await failedImage;
+  await expect(rival).toContainText("Charmander");
+  await expect(portrait).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(portrait).toBeVisible();
+  await portrait.evaluate((image) => (image as HTMLImageElement).decode());
 });
 
 test("ввод имени, клавиатурное удаление и светлая тема переживают обновления", async ({

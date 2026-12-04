@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { loadCatalog, type PokemonType } from "../api";
+import { loadCatalog, type OpponentCard } from "../api";
+import type { PokemonType } from "../types";
 import { useGame } from "../gameContext";
 import { useResource } from "../useResource";
 
@@ -8,11 +9,25 @@ const types: { key: PokemonType; label: string }[] = [
   { key: "water", label: "Вода" },
 ];
 
-export default function OpponentPicker() {
+type Props = { opponent: OpponentCard | null; loadingOpponent: boolean };
+
+export default function OpponentPicker({ opponent, loadingOpponent }: Props) {
   const { state, dispatch } = useGame();
-  const [type, setType] = useState<PokemonType>("fire");
-  const { result, data: options = [], reload } = useResource(type, loadCatalog);
-  const selected = options.find((opponent) => opponent.id === state.opponentId);
+  const [filter, setFilter] = useState<PokemonType | undefined>(
+    state.opponentId === undefined ? "fire" : undefined,
+  );
+  const type =
+    filter ??
+    opponent?.catalogTypes.find((item) => item === state.opponentType) ??
+    opponent?.catalogTypes[0] ??
+    state.opponentType ??
+    (loadingOpponent && !opponent ? undefined : "fire");
+  const { result, reload } = useResource(type, loadCatalog);
+  const options = result.status === "ready" ? result.data : [];
+  const locked = state.round > 0;
+  const selected = locked
+    ? opponent
+    : options.find((item) => item.id === state.opponentId);
 
   return (
     <section className="catalog" aria-labelledby="catalog-title">
@@ -23,7 +38,7 @@ export default function OpponentPicker() {
             key={key}
             type="button"
             aria-pressed={type === key}
-            onClick={() => setType(key)}
+            onClick={() => setFilter(key)}
           >
             {label}
           </button>
@@ -39,25 +54,33 @@ export default function OpponentPicker() {
       {result.status === "ready" && options.length === 0 && (
         <p role="status">Соперников не найдено.</p>
       )}
-      {options.length > 0 && (
+      {(locked || options.length > 0) && (
         <label className="catalog__select">
-          Соперник
+          {locked ? "Соперник матча" : "Соперник"}
           <select
             value={selected?.id ?? ""}
-            disabled={state.round > 0}
+            disabled={locked}
             onChange={(event) => {
               const id = Number(event.currentTarget.value);
-              dispatch({ type: "opponent", id });
+              dispatch({ type: "opponent", id, catalogType: type });
             }}
           >
-            <option value="" disabled>
-              Выбери соперника
-            </option>
-            {options.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
+            {locked ? (
+              <option value={opponent?.id ?? ""}>
+                {opponent?.name ??
+                  (loadingOpponent ? "Загружаем соперника…" : "Компьютер")}
               </option>
-            ))}
+            ) : (
+              <option value="" disabled>
+                Выбери соперника
+              </option>
+            )}
+            {!locked &&
+              options.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
           </select>
         </label>
       )}
@@ -71,7 +94,7 @@ export default function OpponentPicker() {
       >
         {result.status === "error" ? "Повторить" : "Обновить список"}
       </button>
-      {state.round > 0 && (
+      {locked && (
         <p className="catalog__note">
           Выбрать другого соперника можно в новой партии.
         </p>

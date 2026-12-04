@@ -1,6 +1,5 @@
-import { isOpponentId, isRecord } from "./guards";
-
-export type PokemonType = "fire" | "water";
+import { isOpponentId, isPokemonType, isRecord } from "./guards";
+import type { PokemonType } from "./types";
 
 export interface Opponent {
   id: number;
@@ -9,6 +8,7 @@ export interface Opponent {
 
 export interface OpponentCard extends Opponent {
   image: string | null;
+  catalogTypes: PokemonType[];
 }
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, "");
@@ -55,6 +55,17 @@ export async function loadCatalog(
   });
 }
 
+function readCatalogTypes(types: unknown): PokemonType[] {
+  const result: PokemonType[] = [];
+  if (!Array.isArray(types)) return result;
+  for (const slot of types) {
+    if (!isRecord(slot) || !isRecord(slot.type)) continue;
+    const name = slot.type.name;
+    if (isPokemonType(name)) result.push(name);
+  }
+  return result;
+}
+
 export async function loadOpponent(
   id: number,
   signal: AbortSignal,
@@ -75,5 +86,10 @@ export async function loadOpponent(
   ) {
     return invalidResponse();
   }
-  return { id, name: readName(data.name), image };
+  return {
+    id,
+    name: readName(data.name),
+    image,
+    catalogTypes: readCatalogTypes(data.types),
+  };
 }

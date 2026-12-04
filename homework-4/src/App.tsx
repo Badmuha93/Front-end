@@ -57,6 +57,12 @@ function Match() {
   const winner = getMatchWinner(state);
   return (
     <>
+      <OpponentPicker
+        opponent={opponent}
+        loadingOpponent={
+          state.opponentId !== undefined && result.status === "loading"
+        }
+      />
       <MatchInfo state={state} winner={winner} opponent={opponent} />
       {state.opponentId !== undefined && (
         <div className="opponent-status" aria-live="polite">
@@ -95,7 +101,6 @@ export default function App({ initialState }: { initialState: GameState }) {
       <GameContext.Provider value={{ state, dispatch }}>
         <Header />
         <PlayerName />
-        <OpponentPicker />
         <Match />
       </GameContext.Provider>
     </ThemeProvider>

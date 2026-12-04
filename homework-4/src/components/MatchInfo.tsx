@@ -9,17 +9,20 @@ function gesture(choice: Choice) {
   return `${emoji} ${label}`;
 }
 
-function Portrait({ image, name }: { image: string; name: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
+type PortraitData = Pick<OpponentCard, "name" | "image">;
+const playerPortrait = { name: "Пикачу", image: pikachu };
+
+function Portrait({ card }: { card: PortraitData }) {
+  const [failedCard, setFailedCard] = useState<PortraitData>();
+  if (!card.image || failedCard === card) return null;
   return (
     <img
       className="portrait"
-      src={image}
-      alt={name}
+      src={card.image}
+      alt={card.name}
       width="64"
       height="64"
-      onError={() => setFailed(true)}
+      onError={() => setFailedCard(card)}
     />
   );
 }
@@ -59,7 +62,7 @@ export default function MatchInfo({ state, winner, opponent }: Props) {
           <span className="score-card__label" id="player-label">
             {name}
           </span>
-          <Portrait image={pikachu} name="Пикачу" />
+          <Portrait card={playerPortrait} />
           <strong className="score-card__value" id="player-score">
             {state.playerScore}
           </strong>
@@ -72,13 +75,7 @@ export default function MatchInfo({ state, winner, opponent }: Props) {
         </div>
         <div className="score-card" role="group" aria-label="Очки соперника">
           <span className="score-card__label">{rival}</span>
-          {opponent?.image && (
-            <Portrait
-              key={opponent.image}
-              image={opponent.image}
-              name={opponent.name}
-            />
-          )}
+          {opponent && <Portrait key={opponent.image} card={opponent} />}
           <strong className="score-card__value" id="computer-score">
             {state.computerScore}
           </strong>

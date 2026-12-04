@@ -132,11 +132,16 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case "opponent":
       if (
         state.round > 0 ||
-        state.opponentId === action.id ||
+        (state.opponentId === action.id &&
+          state.opponentType === action.catalogType) ||
         !isOpponentId(action.id)
       )
         return state;
-      return { ...state, opponentId: action.id };
+      return {
+        ...state,
+        opponentId: action.id,
+        opponentType: action.catalogType,
+      };
     case "remove":
       return removeHistoryEntry(state, action.id);
     case "reset":

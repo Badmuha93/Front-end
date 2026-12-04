@@ -4,7 +4,7 @@ import {
   isValidChoice,
   resolveRoundOutcome,
 } from "./rules";
-import { isOpponentId, isRecord } from "./guards";
+import { isOpponentId, isPokemonType, isRecord } from "./guards";
 import type { GameState, Round } from "./types";
 
 const KEY = "rps-game:v2:save";
@@ -48,6 +48,8 @@ export function isValidState(value: unknown): value is GameState {
 
   if (
     (value.opponentId !== undefined && !isOpponentId(value.opponentId)) ||
+    (value.opponentType !== undefined &&
+      (value.opponentId === undefined || !isPokemonType(value.opponentType))) ||
     typeof playerName !== "string" ||
     playerName.length > MAX_NAME_LENGTH ||
     !isCount(playerScore) ||
@@ -102,6 +104,8 @@ function decode(raw: string): GameState | null {
       return null;
     const state = data.state;
     if (!isOpponentId(state.opponentId)) delete state.opponentId;
+    if (state.opponentId === undefined || !isPokemonType(state.opponentType))
+      delete state.opponentType;
     return isValidState(state) ? state : null;
   } catch {
     return null;

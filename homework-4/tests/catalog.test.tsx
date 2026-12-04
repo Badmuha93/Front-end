@@ -123,6 +123,29 @@ it("запоздавший огонь не заменяет воду", async () 
   expect(catalog().queryByRole("option", { name: "Charmander" })).toBeNull();
 });
 
+it("при возврате к огню ждёт свежий ответ и убирает прошлые варианты", async () => {
+  const user = userEvent.setup();
+  const water = pendingResponse();
+  const fireAgain = pendingResponse();
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(list("fire", 4, "charmander"))
+      .mockReturnValueOnce(water.promise)
+      .mockReturnValueOnce(fireAgain.promise),
+  );
+  render(<App initialState={createInitialState()} />);
+  await catalog().findByRole("option", { name: "Charmander" });
+  await user.click(catalog().getByRole("button", { name: "Вода" }));
+  await user.click(catalog().getByRole("button", { name: "Огонь" }));
+  await act(async () => water.finish(list("water", 7, "squirtle")));
+  expect(catalog().getByRole("status")).toHaveTextContent("Загружаем");
+  expect(catalog().queryByRole("combobox")).toBeNull();
+  fireAgain.finish(Response.json({ name: "fire", pokemon: [] }));
+  expect(await catalog().findByText("Соперников не найдено.")).toBeVisible();
+});
+
 it("сразу убирает старый список, пока грузится новый", async () => {
   const user = userEvent.setup();
   const water = pendingResponse();

@@ -119,6 +119,41 @@ it("понимает старое сохранение и восстанавли
   }
 });
 
+it.each([
+  ["старое сохранение", undefined, ["water"]],
+  ["сохранение с двумя типами соперника", "water", ["fire", "water"]],
+  ["партнёр изменил тип соперника", "fire", ["water"]],
+] as const)(
+  "восстанавливает фильтр воды: %s",
+  async (_, savedType, currentTypes) => {
+    const game = { ...savedMatch(), opponentId: 7, opponentType: savedType };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/pokemon/7"))
+          return Response.json({
+            id: 7,
+            name: "squirtle",
+            sprites: { front_default: null },
+            types: currentTypes.map((name) => ({ type: { name } })),
+          });
+        const name = url.split("/").pop();
+        return Response.json({ name, pokemon: [] });
+      }),
+    );
+    render(<App initialState={game} />);
+    const catalog = within(
+      screen.getByRole("region", { name: "Выбор соперника" }),
+    );
+    await catalog.findByRole("option", { name: "Squirtle" });
+    expect(catalog.getByRole("button", { name: "Вода" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(catalog.getByRole("combobox")).toHaveDisplayValue("Squirtle");
+  },
+);
+
 it("фиксирует соперника на матч и разрешает выбор после сброса", () => {
   const game = savedMatch();
   expect(gameReducer(game, { type: "opponent", id: 7 })).toBe(game);
