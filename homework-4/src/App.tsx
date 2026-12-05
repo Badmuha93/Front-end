@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { loadOpponent } from "./api";
 import { GameContext, useGame } from "./gameContext";
 import { gameReducer, getMatchWinner, MAX_NAME_LENGTH } from "./rules";
@@ -11,14 +11,20 @@ import Controls from "./components/Controls";
 import History from "./components/History";
 import OpponentPicker from "./components/OpponentPicker";
 
-function Header() {
+function Header({ saveFailed }: { saveFailed: boolean }) {
   const { theme, toggle } = useTheme();
   return (
     <header className="game__header">
       <h1>Камень, ножницы, бумага</h1>
       <p className="subtitle">
-        Матч до 3 побед • прогресс сохраняется автоматически
+        Матч до 3 побед{!saveFailed && " • прогресс сохраняется автоматически"}
       </p>
+      {saveFailed && (
+        <p role="alert">
+          Не удалось сохранить прогресс. Можно играть дальше, но после
+          перезагрузки последние изменения могут потеряться.
+        </p>
+      )}
       <button type="button" className="theme-toggle" onClick={toggle}>
         {theme === "light" ? "Тёмная тема" : "Светлая тема"}
       </button>
@@ -92,14 +98,15 @@ function Match() {
 
 export default function App({ initialState }: { initialState: GameState }) {
   const [state, dispatch] = useReducer(gameReducer, initialState);
+  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
-    if (state !== initialState) saveState(state);
+    if (state !== initialState) setSaveFailed(!saveState(state));
   }, [state, initialState]);
 
   return (
     <ThemeProvider>
       <GameContext.Provider value={{ state, dispatch }}>
-        <Header />
+        <Header saveFailed={saveFailed} />
         <PlayerName />
         <Match />
       </GameContext.Provider>

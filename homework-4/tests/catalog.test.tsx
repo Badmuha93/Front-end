@@ -25,6 +25,45 @@ function pendingResponse() {
   return { promise, finish };
 }
 
+it("до первого хода смена типа снимает выбор, а после хода сохраняет соперника матча", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url.endsWith("/type/fire")) return list("fire", 4, "charmander");
+    if (url.endsWith("/type/water")) return list("water", 7, "squirtle");
+    const names: Record<string, string> = {
+      "4": "charmander",
+      "7": "squirtle",
+    };
+    const id = url.split("/").pop()!;
+    if (!names[id]) throw new Error(`Неожиданный запрос ${url}`);
+    return Response.json({
+      id: Number(id),
+      name: names[id],
+      sprites: { front_default: null },
+    });
+  });
+  render(<App initialState={createInitialState()} />);
+  const rival = within(screen.getByRole("group", { name: "Очки соперника" }));
+  await catalog().findByRole("option", { name: "Charmander" });
+  await user.selectOptions(catalog().getByRole("combobox"), "Charmander");
+  expect(await rival.findByText("Charmander")).toBeVisible();
+
+  await user.click(catalog().getByRole("button", { name: "Вода" }));
+  await catalog().findByRole("option", { name: "Squirtle" });
+  expect(catalog().getByRole("combobox")).toHaveDisplayValue(
+    "Выбери соперника",
+  );
+  expect(rival.getByText("Компьютер")).toBeVisible();
+
+  await user.selectOptions(catalog().getByRole("combobox"), "Squirtle");
+  expect(await rival.findByText("Squirtle")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /Камень/ }));
+  await user.click(catalog().getByRole("button", { name: "Огонь" }));
+  expect(catalog().getByRole("combobox")).toBeDisabled();
+  expect(catalog().getByRole("combobox")).toHaveDisplayValue("Squirtle");
+  expect(rival.getByText("Squirtle")).toBeVisible();
+});
+
 it("показывает загрузку, затем полученный список", async () => {
   const pending = pendingResponse();
   vi.stubGlobal(

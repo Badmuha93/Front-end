@@ -26,5 +26,6 @@ export type GameAction =
   | { type: "play"; playerChoice: Choice; computerChoice: Choice; id: string }
   | { type: "rename"; name: string }
   | { type: "opponent"; id: number; catalogType?: PokemonType }
+  | { type: "clearOpponent" }
   | { type: "remove"; id: string }
   | { type: "reset" };

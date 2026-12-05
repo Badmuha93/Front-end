@@ -38,7 +38,11 @@ export default function OpponentPicker({ opponent, loadingOpponent }: Props) {
             key={key}
             type="button"
             aria-pressed={type === key}
-            onClick={() => setFilter(key)}
+            onClick={() => {
+              if (key === type) return;
+              setFilter(key);
+              dispatch({ type: "clearOpponent" });
+            }}
           >
             {label}
           </button>

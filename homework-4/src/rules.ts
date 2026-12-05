@@ -142,6 +142,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         opponentId: action.id,
         opponentType: action.catalogType,
       };
+    case "clearOpponent":
+      if (state.round > 0 || state.opponentId === undefined) return state;
+      return { ...state, opponentId: undefined, opponentType: undefined };
     case "remove":
       return removeHistoryEntry(state, action.id);
     case "reset":

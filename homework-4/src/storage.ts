@@ -126,11 +126,12 @@ export function loadState(storage?: SaveStorage): GameState | null {
   }
 }
 
-export function saveState(state: GameState, storage?: SaveStorage): void {
+export function saveState(state: GameState, storage?: SaveStorage): boolean {
   try {
     const target = storage ?? globalThis.localStorage;
     target.setItem(KEY, JSON.stringify({ version: VERSION, state }));
+    return true;
   } catch {
-    return;
+    return false;
   }
 }
