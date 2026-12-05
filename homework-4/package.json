@@ -1,0 +1,46 @@
+{
+  "name": "rps-online",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write src mock tests e2e index.html package.json tsconfig.json vite.config.ts playwright.config.ts eslint.config.js",
+    "dev:mock": "vite --mode mock",
+    "dev:mock:slow": "cross-env MOCK_SCENARIO=slow vite --mode mock",
+    "dev:mock:error": "cross-env MOCK_SCENARIO=error vite --mode mock",
+    "test:e2e": "playwright test",
+    "pretest:e2e": "playwright install chromium --only-shell"
+  },
+  "dependencies": {
+    "party-js": "2.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "@playwright/test": "1.65.2",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^6.8.0",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.2",
+    "cross-env": "^7.0.3",
+    "eslint": "^9.39.2",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.5.0",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.7.4",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.49.0",
+    "vite": "^7.3.1",
+    "vitest": "~3.2.6"
+  }
+}
