@@ -1,4 +1,4 @@
-import { createInitialState, playRound } from "./rules.js";
+import { createInitialState, getChoiceByRoll, playRound } from "./rules.js";
 import { loadState, saveState } from "./storage.js";
 import { render } from "./render.js";
 
@@ -52,8 +52,7 @@ function scheduleRender() {
   });
 }
 
-function setState(updater) {
-  const nextState = updater(state);
+function setState(nextState) {
   if (nextState === state) {
     return;
   }
@@ -63,15 +62,22 @@ function setState(updater) {
   scheduleRender();
 }
 
+function makeMove(playerChoice) {
+  const computerChoice = getChoiceByRoll(Math.random());
+  setState(playRound(state, playerChoice, computerChoice));
+}
+
+function startNewGame() {
+  setState(createInitialState());
+}
+
 for (const button of ui.choiceButtons) {
   button.addEventListener("click", () => {
-    setState((current) => playRound(current, button.dataset.choice));
+    makeMove(button.dataset.choice);
   });
 }
 
-ui.newGameBtn.addEventListener("click", () => {
-  setState(() => createInitialState());
-});
+ui.newGameBtn.addEventListener("click", startNewGame);
 
 document.addEventListener("keydown", (event) => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
@@ -79,13 +85,13 @@ document.addEventListener("keydown", (event) => {
   }
 
   if (event.code === "KeyN") {
-    setState(() => createInitialState());
+    startNewGame();
     return;
   }
 
   const choice = KEY_TO_CHOICE[event.code];
   if (choice !== undefined) {
-    setState((current) => playRound(current, choice));
+    makeMove(choice);
   }
 });
 

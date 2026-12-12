@@ -6,18 +6,41 @@ const OUTCOME_TEXT = {
   draw: { status: "Ничья в раунде", badge: "Ничья", className: "draw" },
 };
 
-let renderedHistory = null;
+function getStatus(winner, lastRound) {
+  if (winner === "player") {
+    return {
+      status: `Победа в матче! Вы первым набрали ${WIN_SCORE} очка.`,
+      className: "win",
+    };
+  }
+  if (winner === "computer") {
+    return {
+      status: `Поражение в матче. Компьютер первым набрал ${WIN_SCORE} очка.`,
+      className: "loss",
+    };
+  }
+  if (lastRound) return OUTCOME_TEXT[lastRound.outcome];
+  return { status: "Сделайте первый ход, чтобы начать партию", className: "" };
+}
+
+function formatChoice(choice) {
+  const { emoji, label } = CHOICES[choice];
+  return `${emoji} ${label}`;
+}
+
+function formatRound(entry) {
+  const player = CHOICES[entry.playerChoice];
+  const computer = CHOICES[entry.computerChoice];
+  return `Раунд ${entry.round}: ${player.emoji} против ${computer.emoji}`;
+}
 
 function createHistoryItem(entry) {
   const li = document.createElement("li");
   li.className = "history__item";
 
-  const player = CHOICES[entry.playerChoice];
-  const computer = CHOICES[entry.computerChoice];
   const info = OUTCOME_TEXT[entry.outcome];
-
   const summary = document.createElement("span");
-  summary.textContent = `Раунд ${entry.round}: ${player.emoji} против ${computer.emoji}`;
+  summary.textContent = formatRound(entry);
 
   const badge = document.createElement("strong");
   badge.className = `history__badge--${info.className}`;
@@ -28,26 +51,17 @@ function createHistoryItem(entry) {
 }
 
 function updateHistoryList(history, ui) {
-  if (renderedHistory === history) {
-    return;
-  }
-  renderedHistory = history;
-
   ui.historyEmpty.hidden = history.length > 0;
-
-  if (history.length === 0) {
-    ui.historyList.replaceChildren();
-    return;
-  }
-
   const currentCount = ui.historyList.children.length;
-  if (history.length < currentCount) {
-    const items = history.map(createHistoryItem);
-    ui.historyList.replaceChildren(...items);
+  const newEntriesCount = history.length - currentCount;
+  const previousEntry = ui.lastEntry;
+  ui.lastEntry = history[0];
+
+  if (currentCount > 0 && history[newEntriesCount] !== previousEntry) {
+    ui.historyList.replaceChildren(...history.map(createHistoryItem));
     return;
   }
 
-  const newEntriesCount = history.length - currentCount;
   for (let i = newEntriesCount - 1; i >= 0; i -= 1) {
     ui.historyList.prepend(createHistoryItem(history[i]));
   }
@@ -61,30 +75,17 @@ export function render(state, ui) {
   ui.computerScore.textContent = String(state.computerScore);
   ui.roundNumber.textContent = String(state.round);
 
+  const info = getStatus(winner, state.lastRound);
+  ui.statusMessage.textContent = info.status;
   ui.statusMessage.className = "status-message";
-
-  if (winner === "player") {
-    ui.statusMessage.textContent = `Победа в матче! Вы первым набрали ${WIN_SCORE} очка.`;
-    ui.statusMessage.classList.add("status-message--win");
-  } else if (winner === "computer") {
-    ui.statusMessage.textContent = `Поражение в матче. Компьютер первым набрал ${WIN_SCORE} очка.`;
-    ui.statusMessage.classList.add("status-message--loss");
-  } else if (state.lastRound !== null) {
-    const info = OUTCOME_TEXT[state.lastRound.outcome];
-    ui.statusMessage.textContent = info.status;
+  if (info.className) {
     ui.statusMessage.classList.add(`status-message--${info.className}`);
-  } else {
-    ui.statusMessage.textContent = "Сделайте первый ход, чтобы начать партию";
   }
 
-  if (state.lastRound === null) {
-    ui.duelDisplay.hidden = true;
-  } else {
-    const playerChoice = CHOICES[state.lastRound.playerChoice];
-    const computerChoice = CHOICES[state.lastRound.computerChoice];
-    ui.duelDisplay.hidden = false;
-    ui.playerChoiceDisplay.textContent = `${playerChoice.emoji} ${playerChoice.label}`;
-    ui.computerChoiceDisplay.textContent = `${computerChoice.emoji} ${computerChoice.label}`;
+  ui.duelDisplay.hidden = state.lastRound === null;
+  if (state.lastRound) {
+    ui.playerChoiceDisplay.textContent = formatChoice(state.lastRound.playerChoice);
+    ui.computerChoiceDisplay.textContent = formatChoice(state.lastRound.computerChoice);
   }
 
   for (const button of ui.choiceButtons) {

@@ -92,13 +92,25 @@ function isValidState(data) {
   );
 }
 
+function serializeState(state) {
+  return JSON.stringify({ version: SAVE_VERSION, state });
+}
+
+function parseState(raw) {
+  try {
+    const data = JSON.parse(raw);
+    if (data?.version !== SAVE_VERSION || !isValidState(data.state)) {
+      return null;
+    }
+    return data.state;
+  } catch {
+    return null;
+  }
+}
+
 export function saveState(state) {
   try {
-    const payload = JSON.stringify({
-      version: SAVE_VERSION,
-      state,
-    });
-    localStorage.setItem(STORAGE_KEY, payload);
+    localStorage.setItem(STORAGE_KEY, serializeState(state));
   } catch {
     return;
   }
@@ -107,23 +119,12 @@ export function saveState(state) {
 export function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) {
-      return null;
-    }
+    if (raw === null) return null;
 
-    const parsed = JSON.parse(raw);
-    if (parsed?.version !== SAVE_VERSION || !isValidState(parsed.state)) {
-      localStorage.removeItem(STORAGE_KEY);
-      return null;
-    }
-
-    return parsed.state;
+    const state = parseState(raw);
+    if (state === null) localStorage.removeItem(STORAGE_KEY);
+    return state;
   } catch {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      return null;
-    }
     return null;
   }
 }

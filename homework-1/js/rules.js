@@ -22,8 +22,8 @@ export function createInitialState() {
   };
 }
 
-export function getRandomChoice() {
-  const index = Math.floor(Math.random() * CHOICE_KEYS.length);
+export function getChoiceByRoll(roll) {
+  const index = Math.floor(roll * CHOICE_KEYS.length);
   return CHOICE_KEYS[index];
 }
 
@@ -47,16 +47,12 @@ export function getMatchWinner(state) {
   return null;
 }
 
-export function playRound(state, playerChoice, computerChoice = getRandomChoice()) {
-  if (
-    !isValidChoice(playerChoice) ||
-    !isValidChoice(computerChoice) ||
-    getMatchWinner(state) !== null
-  ) {
+export function playRound(state, playerChoice, computerChoice) {
+  const outcome = resolveRoundOutcome(playerChoice, computerChoice);
+  if (outcome === null || getMatchWinner(state) !== null) {
     return state;
   }
 
-  const outcome = resolveRoundOutcome(playerChoice, computerChoice);
   const nextRound = state.round + 1;
   const roundEntry = {
     round: nextRound,
