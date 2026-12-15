@@ -22,7 +22,10 @@ export default function OpponentPicker({ opponent, loadingOpponent }: Props) {
     >
       {(options, type) => {
         const listed = options.find((item) => item.id === state.opponentId);
-        const selected = locked ? opponent : (listed ?? opponent);
+        const selected =
+          loadingOpponent && !locked ? (opponent ?? listed) : opponent;
+        const unavailable =
+          state.opponentId !== undefined && !opponent && !loadingOpponent;
         return (
           <>
             {(locked || selected || options.length > 0) && (
@@ -45,7 +48,7 @@ export default function OpponentPicker({ opponent, loadingOpponent }: Props) {
                     </option>
                   ) : (
                     <option value="" disabled>
-                      Выбери соперника
+                      {unavailable ? "Компьютер" : "Выбери соперника"}
                     </option>
                   )}
                   {!locked && opponent && !listed && (
@@ -55,7 +58,11 @@ export default function OpponentPicker({ opponent, loadingOpponent }: Props) {
                   )}
                   {!locked &&
                     options.map(({ id, name }) => (
-                      <option key={id} value={id}>
+                      <option
+                        key={id}
+                        value={id}
+                        disabled={unavailable && id === state.opponentId}
+                      >
                         {name}
                       </option>
                     ))}

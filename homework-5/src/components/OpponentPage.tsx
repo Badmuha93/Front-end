@@ -9,19 +9,19 @@ export default function OpponentPage() {
   const { id } = useParams();
   const number = Number(id);
   const valid = String(number) === id && isOpponentId(number);
-  const { result, reload } = useResource(
-    valid ? number : undefined,
-    loadOpponent,
-  );
+  const {
+    result,
+    data: card,
+    reload,
+  } = useResource(valid ? number : undefined, loadOpponent);
   const location = useLocation();
-  const card = result.status === "ready" ? result.data : null;
   const type = isPokemonType(location.state?.type)
     ? location.state.type
     : card?.catalogTypes[0];
   let content;
   if (!valid) {
     content = <h2>Страница не найдена</h2>;
-  } else if (result.status === "loading") {
+  } else if (result.status === "loading" && !card) {
     content = <p role="status">Загружаем карточку…</p>;
   } else if (result.status === "error") {
     content = (

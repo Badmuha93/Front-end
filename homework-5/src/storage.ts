@@ -7,7 +7,7 @@ import {
 import { isOpponentId, isPokemonType, isRecord } from "./guards";
 import type { GameState, Round } from "./types";
 
-const KEY = "rps-game:v2:save";
+export const SAVE_KEY = "rps-game:v2:save";
 const VERSION = 2;
 
 type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -115,11 +115,11 @@ function decode(raw: string): GameState | null {
 export function loadState(storage?: SaveStorage): GameState | null {
   try {
     const target = storage ?? globalThis.localStorage;
-    const raw = target.getItem(KEY);
+    const raw = target.getItem(SAVE_KEY);
     if (raw === null) return null;
 
     const state = decode(raw);
-    if (state === null) target.removeItem(KEY);
+    if (state === null) target.removeItem(SAVE_KEY);
     return state;
   } catch {
     return null;
@@ -129,7 +129,7 @@ export function loadState(storage?: SaveStorage): GameState | null {
 export function saveState(state: GameState, storage?: SaveStorage): boolean {
   try {
     const target = storage ?? globalThis.localStorage;
-    target.setItem(KEY, JSON.stringify({ version: VERSION, state }));
+    target.setItem(SAVE_KEY, JSON.stringify({ version: VERSION, state }));
     return true;
   } catch {
     return false;

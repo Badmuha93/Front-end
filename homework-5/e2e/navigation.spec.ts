@@ -154,3 +154,62 @@ test("неизвестный тип в ссылке можно сбросить 
     page.getByRole("link", { name: "Charmander", exact: true }),
   ).toBeVisible();
 });
+
+test("смена имени во второй вкладке сохраняет раунд из первой", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  const other = await context.newPage();
+  await other.goto("/opponents/4");
+  await expect(
+    other.getByRole("heading", { name: "Charmander" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Камень/ }).click();
+  await other.getByRole("link", { name: "Игра", exact: true }).click();
+  await other.getByRole("textbox", { name: "Имя игрока" }).fill("Ира");
+  const name = page.getByRole("textbox", { name: "Имя игрока" });
+  await expect(name).toHaveValue("Ира");
+  await page.reload();
+  await expect(name).toHaveValue("Ира");
+  await expect(page.getByText(/Раунд 1:/)).toBeVisible();
+});
+
+test("при 404 в списке и на табло показан компьютер", async ({ page }) => {
+  await page.route("**/mock-api/pokemon/4", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.goto("/");
+  const picker = page.getByRole("combobox");
+  await picker.selectOption({ label: "Charmander" });
+  await expect(page.getByText(/Соперник больше недоступен/)).toBeVisible();
+  await expect(picker).toHaveValue("");
+  await expect(picker.locator("option:checked")).toHaveText("Компьютер");
+  await expect(
+    page.getByRole("group", { name: "Очки соперника" }),
+  ).toContainText("Компьютер");
+  await picker.selectOption({ label: "Charmeleon" });
+  await expect(
+    page.getByRole("group", { name: "Очки соперника" }),
+  ).toContainText("Charmeleon");
+});
+
+test("при возврате фокуса карточка остаётся видимой до ответа", async ({
+  page,
+}) => {
+  await page.goto("/opponents/4");
+  const title = page.getByRole("heading", { name: "Charmander" });
+  await expect(title).toBeVisible();
+  const request = page.waitForEvent("request", (r) =>
+    r.url().endsWith("/mock-api/pokemon/4"),
+  );
+  await page.route("**/mock-api/pokemon/4", async (route) => {
+    await expect(title).toBeVisible({ timeout: 1000 });
+    await route.fulfill({ status: 404 });
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await request;
+  await expect(
+    page.getByRole("heading", { name: "Соперник не найден" }),
+  ).toBeVisible();
+});

@@ -2,13 +2,13 @@ import { BrowserRouter, Link, Route, Routes } from "react-router";
 import GameNav from "./components/GameNav";
 import OpponentsPage from "./components/OpponentsPage";
 import OpponentPage from "./components/OpponentPage";
-import { useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { loadOpponent } from "./api";
 import { GameContext, useGame } from "./gameContext";
 import { gameReducer, getMatchWinner, MAX_NAME_LENGTH } from "./rules";
-import { saveState } from "./storage";
+import { loadState, SAVE_KEY, saveState } from "./storage";
 import { ThemeProvider, useTheme } from "./theme";
-import type { GameState } from "./types";
+import type { GameAction, GameState } from "./types";
 import { useResource } from "./useResource";
 import MatchInfo from "./components/MatchInfo";
 import Controls from "./components/Controls";
@@ -101,11 +101,36 @@ function Match() {
 }
 
 export default function App({ initialState }: { initialState: GameState }) {
-  const [state, dispatch] = useReducer(gameReducer, initialState);
+  const [state, setState] = useState(initialState);
   const [saveFailed, setSaveFailed] = useState(false);
+  const game = useRef(initialState);
+  const unsaved = useRef(false);
+
+  const dispatch = useCallback((action: GameAction) => {
+    const latest = unsaved.current
+      ? game.current
+      : (loadState() ?? game.current);
+    const next = gameReducer(latest, action);
+    if (next !== latest) {
+      unsaved.current = !saveState(next);
+      setSaveFailed(unsaved.current);
+    }
+    game.current = next;
+    setState(next);
+  }, []);
+
   useEffect(() => {
-    if (state !== initialState) setSaveFailed(!saveState(state));
-  }, [state, initialState]);
+    function sync(event: StorageEvent) {
+      if (event.key !== SAVE_KEY || unsaved.current) return;
+      const saved = loadState();
+      if (saved) {
+        game.current = saved;
+        setState(saved);
+      }
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
 
   return (
     <BrowserRouter>
