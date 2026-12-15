@@ -1,0 +1,6 @@
+{
+  "installCommand": "cd homework-5 && npm ci",
+  "buildCommand": "cd homework-5 && npm run build",
+  "outputDirectory": "homework-5/dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
