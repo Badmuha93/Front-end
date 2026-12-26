@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-e2e/
+test-results/
+playwright-report/
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db
