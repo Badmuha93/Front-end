@@ -8,7 +8,7 @@ test("Назад возвращает водный фильтр, Вперёд о
   const water = page.getByRole("button", { name: "Вода" });
   await water.click();
   await expect(page).toHaveURL(/\/opponents\?type=water$/);
-  await page.getByRole("link", { name: "Squirtle" }).click();
+  await page.getByRole("link", { name: "Pikachu" }).click();
   const card = page.getByRole("heading", { name: "Squirtle" });
   await expect(card).toBeVisible();
   await page.goBack();
