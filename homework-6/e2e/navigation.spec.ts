@@ -35,11 +35,9 @@ test("прямая ссылка открывает Чармандера в чи�
 test("по прямой ссылке можно повторить запрос карточки после сбоя", async ({
   page,
 }) => {
-  await page.route(
-    "**/pokemon/4",
-    (route) => route.fulfill({ status: 503 }),
-    { times: 1 },
-  );
+  await page.route("**/pokemon/4", (route) => route.fulfill({ status: 503 }), {
+    times: 1,
+  });
   await page.goto("./#/opponents/4");
   await expect(page.getByRole("alert")).toContainText("503");
   await page.getByRole("button", { name: "Повторить" }).click();
@@ -176,9 +174,7 @@ test("смена имени во второй вкладке сохраняет 
 });
 
 test("при 404 в списке и на табло показан компьютер", async ({ page }) => {
-  await page.route("**/pokemon/4", (route) =>
-    route.fulfill({ status: 404 }),
-  );
+  await page.route("**/pokemon/4", (route) => route.fulfill({ status: 404 }));
   await page.goto("./");
   const picker = page.getByRole("combobox");
   await picker.selectOption({ label: "Charmander" });
@@ -212,4 +208,48 @@ test("при возврате фокуса карточка остаётся в�
   await expect(
     page.getByRole("heading", { name: "Соперник не найден" }),
   ).toBeVisible();
+});
+
+test("после F5 в карточке верхнее меню возвращает к водным соперникам", async ({
+  page,
+}) => {
+  await page.goto("./#/opponents?type=water");
+  await page.getByRole("link", { name: "Squirtle" }).click();
+  const title = page.getByRole("heading", { name: "Squirtle" });
+  await expect(title).toBeVisible();
+  await page.reload();
+  await expect(title).toBeVisible();
+  await page.getByRole("link", { name: "Соперники", exact: true }).click();
+  await expect(page).toHaveURL(/\/opponents\?type=water$/);
+  await expect(page.getByRole("link", { name: "Squirtle" })).toBeVisible();
+});
+
+test("по прямой ссылке на водного соперника обе ссылки ведут в тот же каталог", async ({
+  page,
+}) => {
+  await page.goto("./#/opponents/7");
+  await expect(page.getByRole("heading", { name: "Squirtle" })).toBeVisible();
+  for (const name of ["Соперники", "К списку соперников"]) {
+    await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute(
+      "href",
+      /\/opponents\?type=water$/,
+    );
+  }
+});
+
+test("при ошибке фонового обновления карточка остаётся до успешного повтора", async ({
+  page,
+}) => {
+  await page.goto("./#/opponents/4");
+  const title = page.getByRole("heading", { name: "Charmander" });
+  await expect(title).toBeVisible();
+  await page.route("**/pokemon/4", (route) => route.fulfill({ status: 503 }), {
+    times: 1,
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("alert")).toContainText("503");
+  await expect(title).toBeVisible();
+  await page.getByRole("button", { name: "Повторить" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(title).toBeVisible();
 });

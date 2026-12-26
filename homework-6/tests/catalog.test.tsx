@@ -228,3 +228,28 @@ it("при фоновом обновлении списка фокус оста�
     await screen.findByRole("link", { name: "Squirtle-new" }),
   ).toHaveFocus();
 });
+
+it("через 12 секунд отменяет запрос и игнорирует запоздавший ответ после повтора", async () => {
+  vi.useFakeTimers();
+  try {
+    const slow = pendingResponse();
+    const request = vi
+      .fn()
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValueOnce(list("fire", 4, "charmander"));
+    vi.stubGlobal("fetch", request);
+    render(<App initialState={createInitialState()} />);
+    const signal = request.mock.calls[0][1].signal;
+    await act(async () => vi.advanceTimersByTimeAsync(12_000));
+    expect(signal.aborted).toBe(true);
+    expect(catalog().getByRole("alert")).toHaveTextContent("12 секунд");
+    await act(async () => {
+      fireEvent.click(catalog().getByRole("button", { name: "Повторить" }));
+    });
+    await act(async () => slow.finish(list("fire", 5, "charmeleon")));
+    expect(catalog().getByRole("option", { name: "Charmander" })).toBeVisible();
+    expect(catalog().queryByRole("alert")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});

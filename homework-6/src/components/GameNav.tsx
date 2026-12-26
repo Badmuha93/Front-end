@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { matchPath, NavLink, useLocation } from "react-router";
 
-export default function GameNav() {
+type Props = {
+  catalogSearch: string;
+  onCatalogSearch: (search: string) => void;
+};
+
+export default function GameNav({ catalogSearch, onCatalogSearch }: Props) {
   const { pathname, search } = useLocation();
   const [gameSearch, setGameSearch] = useState("");
-  const [catalogSearch, setCatalogSearch] = useState("");
 
   useEffect(() => {
     if (matchPath("/", pathname)) setGameSearch(search);
-    if (matchPath("/opponents", pathname)) setCatalogSearch(search);
-  }, [pathname, search]);
+    if (matchPath("/opponents", pathname)) onCatalogSearch(search);
+  }, [pathname, search, onCatalogSearch]);
 
   return (
     <nav className="game-nav" aria-label="Разделы игры">

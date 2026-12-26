@@ -104,6 +104,7 @@ function Match() {
 
 export default function App({ initialState }: { initialState: GameState }) {
   const [state, setState] = useState(initialState);
+  const [catalogSearch, setCatalogSearch] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
   const game = useRef(initialState);
   const unsaved = useRef(false);
@@ -139,7 +140,10 @@ export default function App({ initialState }: { initialState: GameState }) {
       <ThemeProvider>
         <GameContext.Provider value={{ state, dispatch }}>
           <Header saveFailed={saveFailed} />
-          <GameNav />
+          <GameNav
+            catalogSearch={catalogSearch}
+            onCatalogSearch={setCatalogSearch}
+          />
           <Routes>
             <Route
               path="/"
@@ -151,7 +155,10 @@ export default function App({ initialState }: { initialState: GameState }) {
               }
             />
             <Route path="/opponents" element={<OpponentsPage />} />
-            <Route path="/opponents/:id" element={<OpponentPage />} />
+            <Route
+              path="/opponents/:id"
+              element={<OpponentPage onCatalogSearch={setCatalogSearch} />}
+            />
             <Route
               path="*"
               element={

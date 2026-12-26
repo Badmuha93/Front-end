@@ -230,3 +230,33 @@ it("не использует карточку с чужим ID", async () => {
     screen.getByRole("group", { name: "Очки соперника" }),
   ).toHaveTextContent("Компьютер");
 });
+
+it("при сбое обновления сохраняет имя в матче и истории, после 404 убирает его", async () => {
+  let status = 200;
+  serveCard(() =>
+    status === 200
+      ? Response.json({
+          id: 4,
+          name: "charmander",
+          sprites: { front_default: null },
+        })
+      : new Response(null, { status }),
+  );
+  render(<App initialState={savedMatch()} />);
+  const score = screen.getByRole("group", { name: "Очки соперника" });
+  const history = screen.getByRole("region", { name: "История раундов" });
+  await within(score).findByText("Charmander");
+  status = 503;
+  fireEvent.focus(window);
+  const retry = await screen.findByRole("button", {
+    name: "Повторить загрузку карточки",
+  });
+  expect(score).toHaveTextContent("Charmander");
+  expect(history).toHaveTextContent("Charmander");
+  expect(screen.getByRole("combobox")).toHaveDisplayValue("Charmander");
+  status = 404;
+  fireEvent.click(retry);
+  await screen.findByText(/Соперник больше недоступен/);
+  expect(score).toHaveTextContent("Компьютер");
+  expect(history).not.toHaveTextContent("Charmander");
+});
